@@ -25,7 +25,11 @@ export default function Register() {
   const [password, setPassword] = useState('');
   const [fullName, setFullName] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-  const [role, setRole] = useState<'patient' | 'asha_worker'>('patient');
+  const [showAshaPasscode, setShowAshaPasscode] = useState(false);
+  const [role, setRole] = useState<'patient' | 'asha_worker'>(() => {
+    const params = new URLSearchParams(window.location.search);
+    return params.get('role') === 'asha_worker' ? 'asha_worker' : 'patient';
+  });
   const [ashaPasscode, setAshaPasscode] = useState('');
   const [ashaWorkerId, setAshaWorkerId] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
@@ -56,7 +60,7 @@ export default function Register() {
     }
 
     if (role === 'asha_worker' && !ashaPasscode.trim()) {
-      setErrorMsg('Please enter the authorized ASHA registration passcode (e.g. ASHA2026).');
+      setErrorMsg('Please enter your authorized ASHA registration passcode.');
       return;
     }
 
@@ -116,7 +120,7 @@ export default function Register() {
             <div className="text-2xl font-black text-slate-900 tracking-tight flex items-center gap-1.5">
               HealthMitra
               <span className="text-[10px] bg-emerald-100 text-emerald-800 font-extrabold px-1.5 py-0.5 rounded-md border border-emerald-300">
-                2.0
+                3.0
               </span>
             </div>
             <span className="text-[11px] text-slate-500 font-medium block">Rural Healthcare AI & Benefits</span>
@@ -185,7 +189,7 @@ export default function Register() {
                 <div>
                   <p className="font-extrabold">National Health Mission (NHM) Access</p>
                   <p className="text-[11px] text-emerald-800 mt-0.5 leading-relaxed">
-                    ASHA accounts unlock village roster management and emergency referrals. Default demo code: <strong className="font-mono font-bold">ASHA2026</strong>.
+                    ASHA accounts unlock village roster management and emergency referrals. Enter the authorization passcode issued by your administrator.
                   </p>
                 </div>
               </div>
@@ -339,15 +343,26 @@ export default function Register() {
                     </div>
                     <input
                       id="reg-asha-passcode"
-                      name="ashaPasscode"
-                      type="password"
+                      name="asha_authorization_code"
+                      type={showAshaPasscode ? 'text' : 'password'}
+                      autoComplete="new-password"
+                      data-lpignore="true"
+                      data-form-type="other"
                       required
                       disabled={loading}
                       value={ashaPasscode}
                       onChange={(e) => setAshaPasscode(e.target.value)}
-                      className="block w-full pl-9 pr-3 py-2 text-xs text-slate-900 bg-white border border-emerald-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 font-mono"
-                      placeholder="Enter code (default: ASHA2026)"
+                      className="block w-full pl-9 pr-10 py-2 text-xs text-slate-900 bg-white border border-emerald-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 font-mono"
+                      placeholder="Enter authorized passcode"
                     />
+                    <button
+                      type="button"
+                      onClick={() => setShowAshaPasscode(!showAshaPasscode)}
+                      aria-label={showAshaPasscode ? 'Hide ASHA passcode' : 'Show ASHA passcode'}
+                      className="absolute inset-y-0 right-0 pr-3 flex items-center text-emerald-700 hover:text-emerald-900 transition"
+                    >
+                      {showAshaPasscode ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+                    </button>
                   </div>
                   <p className="text-[10px] text-emerald-700 mt-1">
                     Provided by your Taluka Health Officer (THO) or primary health sub-centre.
@@ -401,7 +416,7 @@ export default function Register() {
               <p className="text-xs text-slate-600">
                 Already registered with HealthMitra?{' '}
                 <Link
-                  to="/login"
+                  to={role === 'asha_worker' ? '/login?role=asha_worker' : '/login'}
                   className="inline-flex items-center gap-1 font-bold text-emerald-700 hover:text-emerald-800 hover:underline transition"
                 >
                   <span>Sign in here</span>

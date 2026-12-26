@@ -5,6 +5,8 @@ import { authService } from '../services/auth';
 import { getApiErrorMessage } from '../services/api';
 import { useNavigate, useLocation, Link } from 'react-router-dom';
 import {
+  User,
+  Stethoscope,
   Mail,
   Lock,
   Eye,
@@ -20,12 +22,16 @@ import {
 } from 'lucide-react';
 
 export default function Login() {
+  const [accountType, setAccountType] = useState<'patient' | 'asha_worker'>(() => {
+    const params = new URLSearchParams(window.location.search);
+    return params.get('role') === 'asha_worker' ? 'asha_worker' : 'patient';
+  });
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [loading, setLoading] = useState(false);
-  const { checkAuth } = useAuthStore();
+  const { checkAuth, logout } = useAuthStore();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -43,6 +49,31 @@ export default function Login() {
     try {
       await authService.login(email.trim().toLowerCase(), password);
       await checkAuth();
+      const loggedInUser = useAuthStore.getState().user;
+
+      if (!loggedInUser) {
+        setErrorMsg('Could not verify your session. Please try signing in again.');
+        return;
+      }
+
+      if (accountType === 'asha_worker' && loggedInUser.role !== 'asha_worker') {
+        logout();
+        setAccountType('patient');
+        setErrorMsg(
+          'This email belongs to a Patient / Citizen account. We switched the tab to Patient / Citizen — click Sign In to continue.'
+        );
+        return;
+      }
+
+      if (accountType === 'patient' && loggedInUser.role === 'asha_worker') {
+        logout();
+        setAccountType('asha_worker');
+        setErrorMsg(
+          'This email belongs to an ASHA Worker account. We switched the tab to ASHA Worker — click Sign In to continue.'
+        );
+        return;
+      }
+
       useChatStore.getState().resetChat();
       const destination = (location.state as any)?.from?.pathname || '/dashboard';
       navigate(destination, { replace: true });
@@ -79,7 +110,7 @@ export default function Login() {
             <div className="text-2xl font-black text-slate-900 tracking-tight flex items-center gap-1.5">
               HealthMitra
               <span className="text-[10px] bg-emerald-100 text-emerald-800 font-extrabold px-1.5 py-0.5 rounded-md border border-emerald-300">
-                2.0
+                3.0
               </span>
             </div>
             <span className="text-[11px] text-slate-500 font-medium block">Rural Healthcare AI & Benefits</span>
@@ -100,8 +131,69 @@ export default function Login() {
           {/* Top Decorative Gradient Line */}
           <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-emerald-500 via-teal-500 to-emerald-600" />
 
+          {/* Role Selector Tabs */}
+          <div className="mb-5">
+            <label className="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-2 text-center">
+              Choose Account Type
+            </label>
+            <div className="grid grid-cols-2 gap-1.5 p-1 bg-slate-100/90 rounded-2xl border border-slate-200/70" role="tablist" aria-label="Account Type">
+              <button
+                type="button"
+                id="login-tab-patient"
+                role="tab"
+                aria-selected={accountType === 'patient'}
+                onClick={() => {
+                  setAccountType('patient');
+                  setErrorMsg('');
+                }}
+                className={`flex items-center justify-center gap-2 py-2 px-3 rounded-xl text-xs font-bold transition-all duration-200 cursor-pointer ${
+                  accountType === 'patient'
+                    ? 'bg-white text-emerald-900 shadow-sm border border-slate-200/80'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                <User className="h-3.5 w-3.5 text-emerald-600" />
+                <span>Patient / Citizen</span>
+              </button>
+
+              <button
+                type="button"
+                id="login-tab-asha"
+                role="tab"
+                aria-selected={accountType === 'asha_worker'}
+                onClick={() => {
+                  setAccountType('asha_worker');
+                  setErrorMsg('');
+                }}
+                className={`flex items-center justify-center gap-2 py-2 px-3 rounded-xl text-xs font-bold transition-all duration-200 cursor-pointer ${
+                  accountType === 'asha_worker'
+                    ? 'bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-sm shadow-emerald-600/25'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                <Stethoscope className="h-3.5 w-3.5" />
+                <span>ASHA Worker</span>
+              </button>
+            </div>
+          </div>
+
+          {/* ASHA Info Banner */}
+          {accountType === 'asha_worker' && (
+            <div className="mb-4 p-3 bg-emerald-50/90 rounded-2xl border border-emerald-200 text-xs text-emerald-900 animate-in fade-in duration-200">
+              <div className="flex items-start gap-2">
+                <ShieldCheck className="h-4 w-4 text-emerald-600 mt-0.5 shrink-0" />
+                <div>
+                  <p className="font-extrabold">ASHA Worker Portal Sign-In</p>
+                  <p className="text-[11px] text-emerald-800 mt-0.5 leading-relaxed">
+                    Access your village resident roster, home-visit vitals tracking, and emergency referral alerts.
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
+
           {/* Security Assurance Badge */}
-          <div className="flex items-center justify-center gap-2 text-[11px] font-bold text-emerald-800 bg-emerald-50/90 border border-emerald-200/80 rounded-full py-1.5 px-3.5 mb-6 shadow-2xs">
+          <div className="flex items-center justify-center gap-2 text-[11px] font-bold text-emerald-800 bg-emerald-50/90 border border-emerald-200/80 rounded-full py-1.5 px-3.5 mb-5 shadow-2xs">
             <span className="inline-block w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
             <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" />
             <span>256-Bit Encrypted Healthcare Session</span>
@@ -141,7 +233,7 @@ export default function Login() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   className="block w-full pl-10 pr-3.5 py-2.5 text-xs sm:text-sm text-slate-900 bg-slate-50/60 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition-all disabled:opacity-60"
-                  placeholder="name@example.com"
+                  placeholder={accountType === 'asha_worker' ? 'asha@example.com' : 'name@example.com'}
                 />
               </div>
             </div>
@@ -196,7 +288,9 @@ export default function Login() {
                 ) : (
                   <>
                     <LogIn className="h-4 w-4" />
-                    <span>Sign In to HealthMitra</span>
+                    <span>
+                      {accountType === 'asha_worker' ? 'Sign In as ASHA Worker' : 'Sign In as Patient / Citizen'}
+                    </span>
                   </>
                 )}
               </button>
@@ -207,7 +301,7 @@ export default function Login() {
               <p className="text-xs text-slate-600">
                 Don't have an account yet?{' '}
                 <Link
-                  to="/register"
+                  to={accountType === 'asha_worker' ? '/register?role=asha_worker' : '/register'}
                   className="inline-flex items-center gap-1 font-bold text-emerald-700 hover:text-emerald-800 hover:underline transition"
                 >
                   <span>Create an account</span>

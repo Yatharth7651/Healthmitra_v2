@@ -200,3 +200,78 @@ def test_scheme_kpsy_hindi_fix():
     kpsy = next(s for s in VERIFIED_SCHEMES_DATA if s["id"] == "gujarat-kpsy-yojana")
     hi_name = kpsy["name_localized"]["hi"]
     assert not any("\u0a80" <= ch <= "\u0aff" for ch in hi_name), "Gujarati script found in Hindi name!"
+
+
+SYNTHETIC_13_BIOMARKER_REPORT = """Hemoglobin: 11.2 g/dL, reference 13–17
+WBC: 7,800 /µL, reference 4,000–11,000
+Platelets: 250,000 /µL, reference 150,000–450,000
+RBC: 4.2 million/µL, reference 4.5–5.9
+Hematocrit: 36%, reference 40–50
+MCV: 76 fL, reference 80–100
+MCH: 25 pg, reference 27–33
+Fasting Glucose: 108 mg/dL, reference 70–99
+Total Cholesterol: 210 mg/dL, reference below 200
+LDL: 138 mg/dL, reference below 100
+HDL: 42 mg/dL, reference above 40
+Triglycerides: 165 mg/dL, reference below 150
+Creatinine: 0.9 mg/dL, reference 0.7–1.3"""
+
+
+def test_all_13_biomarkers_extracted_with_report_reference_ranges():
+    res = _fallback_clinical_analysis(
+        TextReportInput(report_text=SYNTHETIC_13_BIOMARKER_REPORT, language="en")
+    )
+    assert len(res.biomarkers) == 13, f"Expected 13 biomarkers, got {len(res.biomarkers)}: {[b.name for b in res.biomarkers]}"
+
+    by_name = {b.name: b for b in res.biomarkers}
+    expected = {
+        "Hemoglobin": ("11.2", "13–17", "LOW", "report"),
+        "White Blood Cell Count (WBC)": ("7,800", "4,000–11,000", "NORMAL", "report"),
+        "Platelet Count": ("250,000", "150,000–450,000", "NORMAL", "report"),
+        "Red Blood Cell Count (RBC)": ("4.2", "4.5–5.9", "LOW", "report"),
+        "Hematocrit (HCT / PCV)": ("36", "40–50", "LOW", "report"),
+        "MCV (Mean Corpuscular Volume)": ("76", "80–100", "LOW", "report"),
+        "MCH (Mean Corpuscular Hemoglobin)": ("25", "27–33", "LOW", "report"),
+        "Fasting Blood Sugar (FBS)": ("108", "70–99", "HIGH", "report"),
+        "Total Cholesterol": ("210", "< 200", "HIGH", "report"),
+        "LDL Cholesterol": ("138", "< 100", "HIGH", "report"),
+        "HDL Cholesterol": ("42", "> 40", "NORMAL", "report"),
+        "Triglycerides": ("165", "< 150", "HIGH", "report"),
+        "Serum Creatinine": ("0.9", "0.7–1.3", "NORMAL", "report"),
+    }
+    for name, (val, ref, st, src) in expected.items():
+        bm = by_name[name]
+        assert bm.value == val, f"{name} value mismatch: {bm.value} != {val}"
+        assert bm.reference_range == ref, f"{name} ref mismatch: {bm.reference_range} != {ref}"
+        assert bm.status == st, f"{name} status mismatch: {bm.status} != {st}"
+        assert bm.reference_source == src, f"{name} ref source mismatch: {bm.reference_source} != {src}"
+
+
+def test_unavailable_reference_range_returns_inconclusive():
+    res = _fallback_clinical_analysis(
+        TextReportInput(report_text="Hemoglobin: 11.2 g/dL, reference unavailable", language="en")
+    )
+    assert len(res.biomarkers) == 1
+    assert res.biomarkers[0].status == "INCONCLUSIVE"
+    assert res.biomarkers[0].reference_source == "unavailable"
+
+
+def test_synthetic_pdf_extraction_all_13_biomarkers_and_malformed_pdf():
+    import fitz
+    from fastapi import HTTPException
+    from app.api.v1.reports import _extract_document_text
+
+    doc = fitz.open()
+    page = doc.new_page()
+    page.insert_text((50, 60), SYNTHETIC_13_BIOMARKER_REPORT.replace("µ", "u"), fontsize=11)
+    pdf_bytes = doc.tobytes()
+    doc.close()
+
+    extracted = _extract_document_text(pdf_bytes, "application/pdf")
+    res = _fallback_clinical_analysis(TextReportInput(report_text=extracted, language="en"))
+    assert len(res.biomarkers) == 13, f"PDF extraction got {len(res.biomarkers)}: {[b.name for b in res.biomarkers]}"
+
+    # Malformed PDF must raise HTTP 400
+    with pytest.raises(HTTPException) as exc:
+        _extract_document_text(b"NOT_A_REAL_PDF_DATA", "application/pdf")
+    assert exc.value.status_code == 400

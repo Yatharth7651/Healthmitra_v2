@@ -20,7 +20,8 @@ interface Biomarker {
   value: string;
   unit?: string;
   reference_range: string;
-  status: 'NORMAL' | 'HIGH' | 'LOW' | 'ABNORMAL';
+  reference_source?: 'report' | 'generic_fallback' | 'unavailable';
+  status: 'NORMAL' | 'HIGH' | 'LOW' | 'ABNORMAL' | 'BORDERLINE' | 'INCONCLUSIVE';
   clinical_note: string;
 }
 
@@ -48,6 +49,10 @@ const PRESET_REPORTS = [
   {
     name: '❤️ Lipid Profile (Cholesterol)',
     text: 'Total Cholesterol: 245 mg/dL (ref <200), LDL Cholesterol: 162 mg/dL (ref <100), HDL Cholesterol: 38 mg/dL (ref >40), Triglycerides: 220 mg/dL (ref <150).'
+  },
+  {
+    name: '📋 Full 13-Biomarker Panel',
+    text: 'Hemoglobin: 11.2 g/dL, reference 13–17\nWBC: 7,800 /µL, reference 4,000–11,000\nPlatelets: 250,000 /µL, reference 150,000–450,000\nRBC: 4.2 million/µL, reference 4.5–5.9\nHematocrit: 36%, reference 40–50\nMCV: 76 fL, reference 80–100\nMCH: 25 pg, reference 27–33\nFasting Glucose: 108 mg/dL, reference 70–99\nTotal Cholesterol: 210 mg/dL, reference below 200\nLDL: 138 mg/dL, reference below 100\nHDL: 42 mg/dL, reference above 40\nTriglycerides: 165 mg/dL, reference below 150\nCreatinine: 0.9 mg/dL, reference 0.7–1.3'
   }
 ];
 
@@ -119,6 +124,8 @@ export default function Reports() {
         return 'bg-amber-100 text-amber-800 border-amber-200';
       case 'NORMAL':
         return 'bg-emerald-100 text-emerald-800 border-emerald-200';
+      case 'INCONCLUSIVE':
+        return 'bg-slate-100 text-slate-700 border-slate-300';
       default:
         return 'bg-purple-100 text-purple-800 border-purple-200';
     }
@@ -128,21 +135,21 @@ export default function Reports() {
     switch (level) {
       case 'HIGH':
         return {
-          bg: 'bg-red-600 text-white',
-          border: 'border-red-300',
-          label: 'HIGH RISK · Prompt Medical Follow-up Required'
+          bg: 'bg-rose-600 text-white',
+          border: 'border-rose-300',
+          label: 'MULTIPLE OUT-OF-RANGE VALUES · Doctor Review Recommended'
         };
       case 'MODERATE':
         return {
           bg: 'bg-amber-500 text-white',
           border: 'border-amber-300',
-          label: 'MODERATE RISK · Doctor Consultation Advised'
+          label: '1 OUT-OF-RANGE VALUE · Doctor Consultation Advised'
         };
       default:
         return {
           bg: 'bg-emerald-600 text-white',
           border: 'border-emerald-300',
-          label: 'LOW RISK · Parameters Within General Limits'
+          label: 'WITHIN REFERENCE LIMITS · Routine Follow-up'
         };
     }
   };
@@ -350,7 +357,24 @@ export default function Reports() {
                             <td className="py-3.5 px-4 font-black">
                               {bm.value} <span className="text-gray-500 font-normal">{bm.unit}</span>
                             </td>
-                            <td className="py-3.5 px-4 text-gray-500">{bm.reference_range}</td>
+                            <td className="py-3.5 px-4 text-gray-600">
+                              <div>{bm.reference_range}</div>
+                              {bm.reference_source === 'report' && (
+                                <span className="inline-block text-[9px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-1.5 py-0.2 rounded mt-0.5">
+                                  LAB RANGE
+                                </span>
+                              )}
+                              {bm.reference_source === 'generic_fallback' && (
+                                <span className="inline-block text-[9px] font-bold text-slate-600 bg-slate-100 border border-slate-200 px-1.5 py-0.2 rounded mt-0.5">
+                                  FALLBACK
+                                </span>
+                              )}
+                              {bm.reference_source === 'unavailable' && (
+                                <span className="inline-block text-[9px] font-bold text-amber-700 bg-amber-50 border border-amber-200 px-1.5 py-0.2 rounded mt-0.5">
+                                  UNAVAILABLE
+                                </span>
+                              )}
+                            </td>
                             <td className="py-3.5 px-4">
                               <span className={`px-2.5 py-1 rounded-full font-bold text-[11px] border ${getStatusBadge(bm.status)}`}>
                                 {bm.status}

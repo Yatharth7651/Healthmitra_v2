@@ -39,7 +39,8 @@ class Biomarker(BaseModel):
     value: str
     unit: Optional[str] = None
     reference_range: str
-    status: Literal["NORMAL", "HIGH", "LOW", "ABNORMAL", "BORDERLINE"]
+    reference_source: Literal["report", "generic_fallback", "unavailable"] = "generic_fallback"
+    status: Literal["NORMAL", "HIGH", "LOW", "ABNORMAL", "BORDERLINE", "INCONCLUSIVE"]
     clinical_note: str
 
 
@@ -65,129 +66,223 @@ class TextReportInput(BaseModel):
     file_name: Optional[str] = Field(default="pasted_report.txt", max_length=200)
 
 
-# Fixed clinical boundary definitions (strict >= on prediabetes thresholds)
+# Comprehensive biomarker definitions (all 13+ CBC, Glucose, Lipid & Renal markers)
 CLINICAL_PARAM_RULES = [
     {
-        "pattern": r"(?:hemoglobin|hb)\b[:\s]*([\d\.]+)\s*(?:g\/dl)?",
+        "pattern": r"(?:hemoglobin|hb)\b(?:\s*[:\-]\s*|\s+)([\d,\.]+)\s*(g\/d[lL])?",
         "name": "Hemoglobin",
         "unit": "g/dL",
         "ref_range": "12.0 - 16.0",
         "low": 12.0, "high": 16.0, "low_inclusive": True, "high_inclusive": True,
-        "note_high": "Above typical reference range; discuss hydration and follow-up testing with your doctor.",
-        "note_low": "Below typical reference range (may suggest anemia). Please review iron/CBC studies with a doctor.",
-        "note_normal": "Within typical adult reference range.",
+        "note_high": "Above reference range; discuss hydration and follow-up testing with your doctor.",
+        "note_low": "Below reference range (may suggest anemia). Please review CBC/iron indices with a doctor.",
+        "note_normal": "Within reference range.",
     },
     {
-        "pattern": r"(?:wbc|wbc count|white blood cell|tlc)\b[:\s]*([\d,\.]+)\s*(?:\/mcl|\/cumm)?",
+        "pattern": r"(?:hematocrit|haematocrit|hct|pcv)\b(?:\s*[:\-]\s*|\s+)([\d,\.]+)\s*(%)?",
+        "name": "Hematocrit (HCT / PCV)",
+        "unit": "%",
+        "ref_range": "36 - 50",
+        "low": 36.0, "high": 50.0, "low_inclusive": True, "high_inclusive": True,
+        "note_high": "Above reference range; may be influenced by hydration or red cell elevation.",
+        "note_low": "Below reference range (often seen with low hemoglobin/anemia). Review full CBC with a doctor.",
+        "note_normal": "Within reference range.",
+    },
+    {
+        "pattern": r"(?:mean corpuscular volume|mcv)\b(?:\s*[:\-]\s*|\s+)([\d,\.]+)\s*(f[lL])?",
+        "name": "MCV (Mean Corpuscular Volume)",
+        "unit": "fL",
+        "ref_range": "80 - 100",
+        "low": 80.0, "high": 100.0, "low_inclusive": True, "high_inclusive": True,
+        "note_high": "Above reference range (larger red blood cells / macrocytosis); discuss B12/folate with a doctor.",
+        "note_low": "Below reference range (smaller red blood cells / microcytosis); discuss iron/thalassemia evaluation with a doctor.",
+        "note_normal": "Within reference range.",
+    },
+    {
+        "pattern": r"(?:mean corpuscular hemoglobin|mch)\b(?!\s*c)(?:\s*[:\-]\s*|\s+)([\d,\.]+)\s*(pg)?",
+        "name": "MCH (Mean Corpuscular Hemoglobin)",
+        "unit": "pg",
+        "ref_range": "27 - 33",
+        "low": 27.0, "high": 33.0, "low_inclusive": True, "high_inclusive": True,
+        "note_high": "Above reference range; review alongside full CBC indices with a doctor.",
+        "note_low": "Below reference range (lower hemoglobin per red cell); often evaluated alongside MCV and iron studies.",
+        "note_normal": "Within reference range.",
+    },
+    {
+        "pattern": r"(?:wbc count|white blood cell(?:\s*count)?|wbc|tlc)\b(?:\s*[:\-]\s*|\s+)([\d,\.]+)\s*(\/(?:µl|μl|ul|mcl|cumm))?",
         "name": "White Blood Cell Count (WBC)",
-        "unit": "/mcL",
-        "ref_range": "4,500 - 11,000",
-        "low": 4500, "high": 11000, "low_inclusive": True, "high_inclusive": True,
-        "note_high": "Above typical range; may reflect infection or inflammation.",
-        "note_low": "Below typical range; discuss with a physician.",
-        "note_normal": "Within typical reference range.",
+        "unit": "/µL",
+        "ref_range": "4,000 - 11,000",
+        "low": 4000, "high": 11000, "low_inclusive": True, "high_inclusive": True,
+        "note_high": "Above reference range; may reflect infection or inflammation.",
+        "note_low": "Below reference range; discuss with a physician.",
+        "note_normal": "Within reference range.",
     },
     {
-        "pattern": r"(?:platelet|platelets|platelet count)\b[:\s]*([\d,\.]+)\s*(?:\/mcl|\/cumm)?",
+        "pattern": r"(?:platelet count|platelets|platelet)\b(?:\s*[:\-]\s*|\s+)([\d,\.]+)\s*(\/(?:µl|μl|ul|mcl|cumm))?",
         "name": "Platelet Count",
-        "unit": "/mcL",
+        "unit": "/µL",
         "ref_range": "150,000 - 450,000",
         "low": 150000, "high": 450000, "low_inclusive": True, "high_inclusive": True,
-        "note_high": "Above typical range; physician review advised.",
-        "note_low": "Below typical range (low platelets). If accompanied by fever, seek prompt medical review.",
-        "note_normal": "Within typical clotting reference range.",
+        "note_high": "Above reference range; physician review advised.",
+        "note_low": "Below reference range (low platelets). If accompanied by fever, seek prompt medical review.",
+        "note_normal": "Within reference range.",
     },
     {
-        "pattern": r"(?:rbc|rbc count|red blood cell)\b[:\s]*([\d\.]+)\s*(?:million\/mcl)?",
+        "pattern": r"(?:rbc count|red blood cell(?:\s*count)?|rbc)\b(?:\s*[:\-]\s*|\s+)([\d,\.]+)\s*(million\/(?:µl|μl|ul|mcl))?",
         "name": "Red Blood Cell Count (RBC)",
-        "unit": "million/mcL",
-        "ref_range": "4.2 - 5.4",
-        "low": 4.2, "high": 5.4, "low_inclusive": True, "high_inclusive": True,
-        "note_high": "Above typical reference range.",
-        "note_low": "Below typical reference range.",
-        "note_normal": "Within typical reference range.",
+        "unit": "million/µL",
+        "ref_range": "4.2 - 5.9",
+        "low": 4.2, "high": 5.9, "low_inclusive": True, "high_inclusive": True,
+        "note_high": "Above reference range.",
+        "note_low": "Below reference range; review alongside hemoglobin and hematocrit with a doctor.",
+        "note_normal": "Within reference range.",
     },
     {
-        "pattern": r"(?:fasting blood sugar|fasting glucose|fbs)\b[:\s]*([\d\.]+)\s*(?:mg\/dl)?",
+        "pattern": r"(?:fasting blood sugar|fasting glucose|fbs)\b(?:\s*[:\-]\s*|\s+)([\d,\.]+)\s*(mg\/d[lL])?",
         "name": "Fasting Blood Sugar (FBS)",
         "unit": "mg/dL",
         "ref_range": "70 - 99",
         "low": 70, "high": 99, "low_inclusive": True, "high_inclusive": True,
-        "note_high": "Above 99 mg/dL (100–125 is typically borderline/prediabetes; ≥126 warrants diabetes evaluation).",
-        "note_low": "Below 70 mg/dL (low blood sugar risk). Discuss promptly with a doctor.",
-        "note_normal": "Within typical fasting glucose range (70–99 mg/dL).",
+        "note_high": "Above reference range (100–125 mg/dL is typically borderline/prediabetes; ≥126 warrants diabetes evaluation).",
+        "note_low": "Below reference range (low blood sugar risk). Discuss promptly with a doctor.",
+        "note_normal": "Within reference range.",
     },
     {
-        "pattern": r"(?:post[- ]prandial glucose|ppbs|post[- ]prandial)\b[:\s]*([\d\.]+)\s*(?:mg\/dl)?",
+        "pattern": r"(?:post[- ]prandial glucose|ppbs|post[- ]prandial)\b(?:\s*[:\-]\s*|\s+)([\d,\.]+)\s*(mg\/d[lL])?",
         "name": "Post-Prandial Blood Sugar (PPBS)",
         "unit": "mg/dL",
         "ref_range": "< 140",
         "low": 60, "high": 139.9, "low_inclusive": True, "high_inclusive": True,
-        "note_high": "At or above 140 mg/dL post-meal; discuss glucose evaluation with your doctor.",
+        "note_high": "At or above reference threshold; discuss glucose evaluation with your doctor.",
         "note_low": "Below typical post-meal range.",
-        "note_normal": "Within typical post-meal range (< 140 mg/dL).",
+        "note_normal": "Within reference range.",
     },
     {
-        "pattern": r"(?:hba1c|glycated hemoglobin)\b[:\s]*([\d\.]+)\s*%?",
+        "pattern": r"(?:glycated hemoglobin|hba1c)\b(?:\s*[:\-]\s*|\s+)([\d,\.]+)\s*(%)?",
         "name": "Glycated Hemoglobin (HbA1c)",
         "unit": "%",
         "ref_range": "< 5.7",
         "low": 4.0, "high": 5.69, "low_inclusive": True, "high_inclusive": True,
-        "note_high": "At or above 5.7% (5.7–6.4% indicates prediabetes range; ≥6.5% warrants diabetes evaluation).",
+        "note_high": "At or above 5.7% (5.7–6.4% prediabetes range; ≥6.5% warrants diabetes evaluation).",
         "note_low": "Below typical range.",
-        "note_normal": "Within typical range (< 5.7%).",
+        "note_normal": "Within reference range.",
     },
     {
-        "pattern": r"(?:total cholesterol|cholesterol)\b[:\s]*([\d\.]+)\s*(?:mg\/dl)?",
+        "pattern": r"(?:total cholesterol)\b(?:\s*[:\-]\s*|\s+)([\d,\.]+)\s*(mg\/d[lL])?",
         "name": "Total Cholesterol",
         "unit": "mg/dL",
         "ref_range": "< 200",
         "low": 100, "high": 199.9, "low_inclusive": True, "high_inclusive": True,
-        "note_high": "At or above 200 mg/dL; review cardiovascular risk and diet with your doctor.",
+        "note_high": "Above reference threshold; review cardiovascular risk and diet with your doctor.",
         "note_low": "Below typical reference range.",
-        "note_normal": "Within desirable range (< 200 mg/dL).",
+        "note_normal": "Within reference range.",
     },
     {
-        "pattern": r"(?:ldl|ldl cholesterol)\b[:\s]*([\d\.]+)\s*(?:mg\/dl)?",
+        "pattern": r"(?:ldl cholesterol|ldl)\b(?:\s*[:\-]\s*|\s+)([\d,\.]+)\s*(mg\/d[lL])?",
         "name": "LDL Cholesterol",
         "unit": "mg/dL",
         "ref_range": "< 100",
-        "low": 30, "high": 99.9, "low_inclusive": True, "high_inclusive": True,
-        "note_high": "At or above 100 mg/dL; discuss lipid profile with a physician.",
+        "low": 0, "high": 99.9, "low_inclusive": True, "high_inclusive": True,
+        "note_high": "Above reference threshold; discuss lipid profile with a physician.",
         "note_low": "Low LDL level.",
-        "note_normal": "Within optimal range (< 100 mg/dL).",
+        "note_normal": "Within reference range.",
     },
     {
-        "pattern": r"(?:hdl|hdl cholesterol)\b[:\s]*([\d\.]+)\s*(?:mg\/dl)?",
+        "pattern": r"(?:hdl cholesterol|hdl)\b(?:\s*[:\-]\s*|\s+)([\d,\.]+)\s*(mg\/d[lL])?",
         "name": "HDL Cholesterol",
         "unit": "mg/dL",
         "ref_range": "> 40",
-        "low": 40.0, "high": 120.0, "low_inclusive": False, "high_inclusive": True,
+        "low": 40.0, "high": 200.0, "low_inclusive": False, "high_inclusive": True,
         "note_high": "Elevated HDL cholesterol.",
-        "note_low": "At or below 40 mg/dL (lower protective HDL); discuss lifestyle habits with your doctor.",
-        "note_normal": "Within typical protective range (> 40 mg/dL).",
+        "note_low": "At or below reference minimum (lower protective HDL); discuss lifestyle habits with your doctor.",
+        "note_normal": "Within reference range.",
     },
     {
-        "pattern": r"(?:triglycerides|tg)\b[:\s]*([\d\.]+)\s*(?:mg\/dl)?",
+        "pattern": r"(?:triglycerides|tg)\b(?:\s*[:\-]\s*|\s+)([\d,\.]+)\s*(mg\/d[lL])?",
         "name": "Triglycerides",
         "unit": "mg/dL",
         "ref_range": "< 150",
-        "low": 40, "high": 149.9, "low_inclusive": True, "high_inclusive": True,
-        "note_high": "At or above 150 mg/dL; review diet and metabolic health with your doctor.",
+        "low": 0, "high": 149.9, "low_inclusive": True, "high_inclusive": True,
+        "note_high": "Above reference threshold; review diet and metabolic health with your doctor.",
         "note_low": "Below typical range.",
-        "note_normal": "Within typical range (< 150 mg/dL).",
+        "note_normal": "Within reference range.",
     },
     {
-        "pattern": r"(?:serum creatinine|creatinine)\b[:\s]*([\d\.]+)\s*(?:mg\/dl)?",
+        "pattern": r"(?:serum creatinine|creatinine)\b(?:\s*[:\-]\s*|\s+)([\d,\.]+)\s*(mg\/d[lL])?",
         "name": "Serum Creatinine",
         "unit": "mg/dL",
         "ref_range": "0.7 - 1.3",
         "low": 0.7, "high": 1.3, "low_inclusive": True, "high_inclusive": True,
-        "note_high": "Above typical range; discuss kidney function and hydration with a doctor.",
-        "note_low": "Below typical range (often linked to lower muscle mass).",
-        "note_normal": "Within typical kidney function reference range.",
+        "note_high": "Above reference range; discuss kidney function and hydration with a doctor.",
+        "note_low": "Below reference range (often linked to lower muscle mass).",
+        "note_normal": "Within reference range.",
     },
 ]
+
+
+def _extract_inline_reference(line_tail: str):
+    """Extract reference range from the uploaded report text without overwriting it.
+
+    Supports formats like:
+      - 'reference 13–17', 'ref: 4,000-11,000', '(ref 4.5 to 5.9)'
+      - 'reference below 200', 'ref < 100', 'reference less than 150'
+      - 'reference above 40', 'ref > 40', 'reference greater than 40'
+      - 'reference unavailable'
+    Returns (display_str, low, high, low_inclusive, high_inclusive, source)
+    """
+    tail = line_tail.strip()[:80]
+    if re.search(r"(?:ref(?:erence)?(?:\s*range)?)\s*[:\-]?\s*(?:unavailable|n\/a|none)", tail, re.IGNORECASE):
+        return ("Unavailable (not provided)", None, None, True, True, "unavailable")
+
+    # Range: min - max (hyphen, en-dash, em-dash, or 'to')
+    m_range = re.search(
+        r"(?:ref(?:erence)?(?:\s*range)?)\s*[:\-]?\s*([\d,\.]+)\s*(?:[-–—]|\bto\b)\s*([\d,\.]+)",
+        tail,
+        re.IGNORECASE,
+    )
+    if m_range:
+        lo_s, hi_s = m_range.group(1), m_range.group(2)
+        try:
+            lo, hi = float(lo_s.replace(",", "")), float(hi_s.replace(",", ""))
+            if lo <= hi:
+                return (f"{lo_s}–{hi_s}", lo, hi, True, True, "report")
+        except ValueError:
+            pass
+
+    # Upper bound: below X / < X / <= X / under X / less than X
+    m_lt = re.search(
+        r"(?:ref(?:erence)?(?:\s*range)?)\s*[:\-]?\s*(?:below|under|less than|(<=)|(<))\s*([\d,\.]+)",
+        tail,
+        re.IGNORECASE,
+    )
+    if m_lt:
+        hi_s = m_lt.group(3)
+        try:
+            hi = float(hi_s.replace(",", ""))
+            inclusive = bool(m_lt.group(1))
+            prefix = "≤ " if inclusive else "< "
+            return (f"{prefix}{hi_s}", None, hi, True, inclusive, "report")
+        except ValueError:
+            pass
+
+    # Lower bound: above X / > X / >= X / greater than X
+    m_gt = re.search(
+        r"(?:ref(?:erence)?(?:\s*range)?)\s*[:\-]?\s*(?:above|greater than|more than|(>=)|(>))\s*([\d,\.]+)",
+        tail,
+        re.IGNORECASE,
+    )
+    if m_gt:
+        lo_s = m_gt.group(3)
+        try:
+            lo = float(lo_s.replace(",", ""))
+            inclusive = bool(m_gt.group(1))
+            prefix = "≥ " if inclusive else "> "
+            return (f"{prefix}{lo_s}", lo, None, inclusive, True, "report")
+        except ValueError:
+            pass
+
+    return None
 
 SUMMARY_TEMPLATES = {
     "en": "{count} lab value(s) extracted from the text and compared against general adult reference ranges. {abnormal} value(s) appear outside typical limits. Lab ranges can vary by age, sex, and laboratory—please verify with your doctor.",
@@ -219,35 +314,65 @@ def _fallback_clinical_analysis(input_data: TextReportInput, fallback_used: bool
         match = re.search(rule["pattern"], text, re.IGNORECASE)
         if not match:
             continue
-        raw_val = match.group(1)
+        raw_val = match.group(1).strip().rstrip(".")
         try:
             val = float(raw_val.replace(",", ""))
         except ValueError:
             continue
 
-        is_high = val > rule["high"] if rule.get("high_inclusive", True) else val >= rule["high"]
-        is_low = val < rule["low"] if rule.get("low_inclusive", True) else val <= rule["low"]
+        extracted_unit = match.group(2) if (match.lastindex and match.lastindex >= 2 and match.group(2)) else rule["unit"]
 
-        if is_high:
-            st = "HIGH"
-            note = rule["note_high"]
-            out_of_range += 1
-            critical_findings.append(f"{rule['name']}: {raw_val} {rule['unit']} is above typical range ({rule['ref_range']}).")
-        elif is_low:
-            st = "LOW"
-            note = rule["note_low"]
-            out_of_range += 1
-            critical_findings.append(f"{rule['name']}: {raw_val} {rule['unit']} is below typical range ({rule['ref_range']}).")
+        # Inspect only up to newline after the matched value to capture this biomarker's OWN reference range
+        end_pos = match.end()
+        next_nl = text.find("\n", end_pos)
+        tail = text[end_pos:next_nl] if next_nl != -1 else text[end_pos:end_pos + 80]
+        inline_ref = _extract_inline_reference(tail)
+
+        if inline_ref is not None:
+            ref_str, lo, hi, lo_inc, hi_inc, ref_source = inline_ref
         else:
-            st = "NORMAL"
-            note = rule["note_normal"]
+            ref_str = rule["ref_range"]
+            lo = rule["low"]
+            hi = rule["high"]
+            lo_inc = rule.get("low_inclusive", True)
+            hi_inc = rule.get("high_inclusive", True)
+            ref_source = "generic_fallback"
+
+        if ref_source == "unavailable":
+            st = "INCONCLUSIVE"
+            note = "Reference range unavailable in report; cannot classify automatically. Please review with a doctor."
+        else:
+            is_high = False
+            is_low = False
+            if hi is not None:
+                is_high = val > hi if hi_inc else val >= hi
+            if lo is not None:
+                is_low = val < lo if lo_inc else val <= lo
+
+            if is_high:
+                st = "HIGH"
+                note = rule["note_high"]
+                out_of_range += 1
+                critical_findings.append(f"{rule['name']}: {raw_val} {extracted_unit} is above reference range ({ref_str}).")
+            elif is_low:
+                st = "LOW"
+                note = rule["note_low"]
+                out_of_range += 1
+                critical_findings.append(f"{rule['name']}: {raw_val} {extracted_unit} is below reference range ({ref_str}).")
+            else:
+                st = "NORMAL"
+                note = rule["note_normal"]
+
+            if ref_source == "generic_fallback":
+                note = f"{note} (Generic adult fallback range used — confirm against your lab report.)"
 
         biomarkers.append(
             Biomarker(
                 name=rule["name"],
                 value=raw_val,
-                unit=rule["unit"],
-                reference_range=rule["ref_range"],
+                unit=extracted_unit,
+                reference_range=ref_str,
+                reference_source=ref_source,
                 status=st,
                 clinical_note=note,
             )

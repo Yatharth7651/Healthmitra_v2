@@ -70,6 +70,70 @@ HealthMitra 3.0 was built by auditing and consolidating **`Yatharth7651/Healthmi
 
 ---
 
+## Application Screenshots
+
+> Captured directly from the live running HealthMitra 3.0 application (`http://localhost:3000`, `1440×900` headless Chrome) using synthetic demo accounts and synthetic laboratory values only — zero mockups, zero real patient data, and zero console errors.
+
+### Home Page and Authentication
+
+![HealthMitra Home Page](docs/screenshots/01-homepage.png)
+*Landing page featuring the emergency helpline banner (108 / 112), multilingual navigation, SOS trigger, and feature overview across symptom triage, AI chat, lab reports, hospitals, medicines, schemes, and dashboards.*
+
+![HealthMitra Login Page](docs/screenshots/02-login.png)
+*Secure sign-in portal authenticating patients and ASHA workers via bcrypt password hashing and revocable JWT bearer tokens.*
+
+![HealthMitra Registration Page](docs/screenshots/03-register.png)
+*Dual-role registration supporting standard patient signup and passcode-gated ASHA community worker onboarding.*
+
+### User Dashboard
+
+![HealthMitra User Dashboard](docs/screenshots/04-dashboard.png)
+*Patient dashboard displaying encrypted profile details (including emergency contact and blood group), live counts for consultations, symptom checks, and lab reports, plus saved medical history.*
+
+### AI Symptom Checker
+
+![Symptom Checker Interface](docs/screenshots/05-symptom-checker.png)
+*Natural-language and voice-enabled symptom intake with language selector (`en`, `hi`, `gu`, `ta`, `mr`), age, gender, and duration context.*
+
+![Symptom Checker Triage Results](docs/screenshots/06-triage-results.png)
+*4-tier urgency classification (`EMERGENCY`, `URGENT`, `ROUTINE`, `SELF_CARE`) backed by deterministic pre-/post-LLM emergency safety overrides, recommended actions, warning signs, and doctor disclaimer.*
+
+### Medical Report Analysis
+
+![Medical Report Upload Interface](docs/screenshots/07-report-upload.png)
+*Validated PDF/image upload dropzone enforcing MIME type, `%PDF` magic-byte checks, 10 MB size limit, and decompression-bomb protection.*
+
+![Medical Report Analysis Results](docs/screenshots/08-medical-report-analysis.png)
+*Patient-friendly evaluation header with calm out-of-range follow-up classification and plain-language summary.*
+
+![Biomarker Extraction Table](docs/screenshots/09-biomarker-results.png)
+*All 13 biomarkers extracted from the synthetic CBC, Glucose, Lipid & Renal panel (including Hemoglobin, Hematocrit, MCV, MCH, WBC, Platelets, RBC, FBS, Total Cholesterol, LDL, HDL, Triglycerides, and Creatinine) with preserved report reference ranges (`LAB RANGE` badge).*
+
+![Clinical Summary and Recommendations](docs/screenshots/10-clinical-summary.png)
+*Key clinical observations, questions to ask a doctor, lifestyle recommendations, and mandatory educational disclaimer.*
+
+### Hospital Finder
+
+![Hospital Finder and Map](docs/screenshots/11-hospital-finder.png)
+*Interactive Leaflet map powered by MongoDB `2dsphere` geospatial queries across 177 curated reference facilities (Gujarat + pan-India metros) with distance sorting, filters, and directions.*
+
+### Medicine Information
+
+![Medicine Information Page](docs/screenshots/12-medicine-information.png)
+*Safety-first OTC and prescription medicine reference featuring precautions, warnings, consultation guidance, and a basic drug interaction checker without unsafe dosage prescribing.*
+
+### ASHA Worker Dashboard
+
+![ASHA Worker Dashboard](docs/screenshots/13-asha-dashboard.png)
+*Tenant-isolated frontline portal (`asha_id` scoped) showing village resident registry, urgent/maternal alerts, home-visit vitals logging, NHM referral slip generator, and CSV export.*
+
+### Multilingual Support
+
+![Gujarati Interface](docs/screenshots/14-gujarati-interface.png)
+*Live Gujarati (`ગુજરાતી`) localization demonstrating translated navigation, headings, filters, and scheme cards (full backend and frontend parity across English, Hindi, Gujarati, Tamil, and Marathi).*
+
+---
+
 ## Platform Facilities & Visual Showcase
 
 > **Note**: Screenshots below showcase the HealthMitra interface layout from the shared UI baseline (`docs/screenshots/`). Version 3.0 additionally introduces the **Medicines & Interaction Guide** (`/medicines`), **Tamil & Marathi** backend parity, **persistent encrypted Triage & Report History** on the Dashboard, and **tenant-scoped ASHA analytics**.

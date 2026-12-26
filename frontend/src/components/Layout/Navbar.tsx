@@ -55,8 +55,8 @@ export default function Navbar() {
   return (
     <>
       <nav className="bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-sm sticky top-0 z-40 transition-all shrink-0">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between h-16 items-center">
+        <div className="max-w-[1400px] mx-auto px-3 sm:px-5 lg:px-6">
+          <div className="flex justify-between h-16 items-center gap-2">
             {/* Logo */}
             <div className="flex items-center space-x-3">
               <Link to="/" className="flex items-center space-x-2.5 group">
@@ -70,13 +70,13 @@ export default function Navbar() {
                       3.0
                     </span>
                   </div>
-                  <span className="text-[10px] text-slate-500 font-medium -mt-1">{t('brand.tagline')}</span>
+                  <span className="text-[10px] text-slate-500 font-medium -mt-1 hidden 2xl:block">{t('brand.tagline')}</span>
                 </div>
               </Link>
             </div>
 
             {/* Desktop Navigation Links */}
-            <div className="hidden lg:flex items-center space-x-1">
+            <div className="hidden lg:flex items-center space-x-0.5 min-w-0">
               {navLinks.map((item) => {
                 const Icon = item.icon;
                 const active = isActive(item.to);
@@ -84,42 +84,42 @@ export default function Navbar() {
                   <Link
                     key={item.to}
                     to={item.to}
-                    className={`flex items-center px-3 py-2 rounded-xl text-xs font-bold transition ${
+                    className={`flex items-center px-2 py-1.5 rounded-lg text-[11px] font-bold transition whitespace-nowrap shrink-0 ${
                       active
                         ? 'bg-emerald-50 text-emerald-700 border border-emerald-200 shadow-2xs'
                         : 'text-slate-600 hover:text-emerald-600 hover:bg-slate-50'
                     }`}
                   >
-                    <Icon className="h-4 w-4 mr-1.5 opacity-80" /> {item.label}
+                    <Icon className="h-3.5 w-3.5 mr-1 opacity-80 shrink-0 hidden xl:inline" /> {item.label}
                   </Link>
                 );
               })}
             </div>
 
             {/* Language Selector, Emergency SOS & User Controls */}
-            <div className="hidden lg:flex items-center space-x-2.5 shrink-0">
+            <div className="hidden lg:flex items-center space-x-1.5 shrink-0">
               {/* Language Selector */}
               <LanguageSelector variant="navbar" />
 
               {/* Emergency SOS Trigger Button */}
               <button
                 onClick={() => setIsEmergencyOpen(true)}
-                className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-gradient-to-r from-red-600 to-rose-600 text-white font-extrabold text-xs shadow-md shadow-red-500/25 hover:from-red-700 hover:to-rose-700 transition transform active:scale-95 animate-pulse whitespace-nowrap shrink-0"
+                className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-gradient-to-r from-red-600 to-rose-600 text-white font-extrabold text-[11px] shadow-md shadow-red-500/25 hover:from-red-700 hover:to-rose-700 transition transform active:scale-95 animate-pulse whitespace-nowrap shrink-0"
               >
-                <ShieldAlert className="h-4 w-4" /> 🚨 {t('nav.emergency_sos')}
+                <ShieldAlert className="h-3.5 w-3.5" /> SOS
               </button>
 
               {isAuthenticated ? (
                 <div className="flex items-center space-x-2.5 pl-2.5 border-l border-slate-200 shrink-0">
                   <Link
                     to="/dashboard"
-                    className="flex items-center gap-2 py-1 px-3 rounded-full bg-emerald-50 border border-emerald-200 hover:bg-emerald-100 transition text-xs font-bold text-emerald-900 shrink-0"
+                    className="flex items-center gap-1.5 py-1 px-2.5 rounded-full bg-emerald-50 border border-emerald-200 hover:bg-emerald-100 transition text-[11px] font-bold text-emerald-900 shrink-0 whitespace-nowrap"
                   >
                     <div className="w-6 h-6 rounded-full bg-emerald-600 text-white flex items-center justify-center text-[11px] font-black shrink-0">
                       {user?.full_name ? user.full_name[0].toUpperCase() : 'P'}
                     </div>
-                    <span className="max-w-[120px] truncate">{user?.full_name || user?.email}</span>
-                    <span className="text-[9px] bg-emerald-600 text-white px-1.5 py-0.2 rounded-full uppercase font-bold shrink-0">
+                    <span className="max-w-[92px] truncate hidden 2xl:inline">{user?.full_name || user?.email}</span>
+                    <span className="text-[9px] bg-emerald-600 text-white px-1.5 py-0.5 rounded-full uppercase font-bold shrink-0">
                       {user?.role === 'asha_worker' ? 'ASHA' : user?.role === 'admin' ? 'ADMIN' : user?.role === 'doctor' ? 'DOCTOR' : 'PATIENT'}
                     </span>
                   </Link>

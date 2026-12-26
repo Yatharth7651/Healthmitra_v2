@@ -1,4 +1,4 @@
-# HealthMitra 3.0 — AI-Powered Multilingual Healthcare Platform for India
+# HealthMitra 2.0 — AI-Powered Multilingual Healthcare Platform for India
 
 <div align="center">
 

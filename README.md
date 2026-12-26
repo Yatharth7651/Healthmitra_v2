@@ -70,67 +70,64 @@ HealthMitra 3.0 was built by auditing and consolidating **`Yatharth7651/Healthmi
 
 ---
 
+<!-- HEALTHMITRA_SCREENSHOTS_START -->
 ## Application Screenshots
 
-> Captured directly from the live running HealthMitra 3.0 application (`http://localhost:3000`, `1440×900` headless Chrome) using synthetic demo accounts and synthetic laboratory values only — zero mockups, zero real patient data, and zero console errors.
+> Captured automatically from the running HealthMitra application (`1440×900` desktop viewport via Playwright) using synthetic demo accounts and synthetic sample lab values only. Regenerate anytime with `npm run screenshots`.
 
-### Home Page and Authentication
+### Landing Page
 
-![HealthMitra Home Page](docs/screenshots/01-homepage.png)
-*Landing page featuring the emergency helpline banner (108 / 112), multilingual navigation, SOS trigger, and feature overview across symptom triage, AI chat, lab reports, hospitals, medicines, schemes, and dashboards.*
+![HealthMitra Landing Page](docs/screenshots/landing-page.png)
+*Public landing page with emergency helpline banner (108 / 112), multilingual navigation, SOS button, and feature overview.*
 
-![HealthMitra Login Page](docs/screenshots/02-login.png)
-*Secure sign-in portal authenticating patients and ASHA workers via bcrypt password hashing and revocable JWT bearer tokens.*
+### Authentication
 
-![HealthMitra Registration Page](docs/screenshots/03-register.png)
-*Dual-role registration supporting standard patient signup and passcode-gated ASHA community worker onboarding.*
+![HealthMitra Login Page](docs/screenshots/login.png)
+*Role-aware login screen with dedicated **Patient / Citizen** and **ASHA Worker** tabs backed by bcrypt password hashing and revocable JWT bearer tokens.*
 
-### User Dashboard
+![HealthMitra Registration Page](docs/screenshots/register.png)
+*Dual-role account registration supporting standard patient signup and passcode-gated ASHA community worker onboarding.*
 
-![HealthMitra User Dashboard](docs/screenshots/04-dashboard.png)
-*Patient dashboard displaying encrypted profile details (including emergency contact and blood group), live counts for consultations, symptom checks, and lab reports, plus saved medical history.*
+### Patient Dashboard & Health History
+
+![HealthMitra Patient Dashboard](docs/screenshots/patient-dashboard.png)
+*Patient dashboard showing encrypted profile details (emergency contact and blood group), live counts, quick actions, and wellness overview.*
+
+![HealthMitra Patient Health History](docs/screenshots/health-history.png)
+*Persisted owner-scoped patient health history combining saved laboratory reports, symptom triage checks, medical history, and recent consultations.*
 
 ### AI Symptom Checker
 
-![Symptom Checker Interface](docs/screenshots/05-symptom-checker.png)
-*Natural-language and voice-enabled symptom intake with language selector (`en`, `hi`, `gu`, `ta`, `mr`), age, gender, and duration context.*
+![HealthMitra AI Symptom Checker](docs/screenshots/symptom-checker.png)
+*Natural-language and voice-enabled symptom intake with language selection and 4-tier urgency triage results (`EMERGENCY`, `URGENT`, `ROUTINE`, `SELF_CARE`) guarded by deterministic safety rules.*
 
-![Symptom Checker Triage Results](docs/screenshots/06-triage-results.png)
-*4-tier urgency classification (`EMERGENCY`, `URGENT`, `ROUTINE`, `SELF_CARE`) backed by deterministic pre-/post-LLM emergency safety overrides, recommended actions, warning signs, and doctor disclaimer.*
+### AI Medical Report Analyzer
 
-### Medical Report Analysis
+![HealthMitra Medical Report Upload](docs/screenshots/medical-report-upload.png)
+*Validated PDF/image upload dropzone enforcing MIME type, `%PDF` magic-byte checks, 10 MB size cap, and safe in-memory processing.*
 
-![Medical Report Upload Interface](docs/screenshots/07-report-upload.png)
-*Validated PDF/image upload dropzone enforcing MIME type, `%PDF` magic-byte checks, 10 MB size limit, and decompression-bomb protection.*
+![HealthMitra Medical Report Analysis](docs/screenshots/medical-report-analysis.png)
+*Synthetic 13-biomarker laboratory panel analysis extracting Hemoglobin, Hematocrit, MCV, MCH, WBC, Platelets, RBC, Fasting Glucose, Lipid Profile, and Creatinine with preserved lab reference ranges.*
 
-![Medical Report Analysis Results](docs/screenshots/08-medical-report-analysis.png)
-*Patient-friendly evaluation header with calm out-of-range follow-up classification and plain-language summary.*
+### Hospital Locator
 
-![Biomarker Extraction Table](docs/screenshots/09-biomarker-results.png)
-*All 13 biomarkers extracted from the synthetic CBC, Glucose, Lipid & Renal panel (including Hemoglobin, Hematocrit, MCV, MCH, WBC, Platelets, RBC, FBS, Total Cholesterol, LDL, HDL, Triglycerides, and Creatinine) with preserved report reference ranges (`LAB RANGE` badge).*
+![HealthMitra Hospital Locator](docs/screenshots/hospital-locator.png)
+*Interactive Leaflet map backed by MongoDB `2dsphere` geospatial queries across curated facilities with distance sorting, filters, and directions.*
 
-![Clinical Summary and Recommendations](docs/screenshots/10-clinical-summary.png)
-*Key clinical observations, questions to ask a doctor, lifestyle recommendations, and mandatory educational disclaimer.*
+### Multilingual Support & Medicine Reference
 
-### Hospital Finder
+![HealthMitra Gujarati Multilingual Interface](docs/screenshots/multilingual-gujarati.png)
+*Live Gujarati (`ગુજરાતી`) localization demonstrating translated navigation, headings, and scheme cards (full backend and UI support for English, Hindi, Gujarati, Tamil, and Marathi).*
 
-![Hospital Finder and Map](docs/screenshots/11-hospital-finder.png)
-*Interactive Leaflet map powered by MongoDB `2dsphere` geospatial queries across 177 curated reference facilities (Gujarat + pan-India metros) with distance sorting, filters, and directions.*
-
-### Medicine Information
-
-![Medicine Information Page](docs/screenshots/12-medicine-information.png)
-*Safety-first OTC and prescription medicine reference featuring precautions, warnings, consultation guidance, and a basic drug interaction checker without unsafe dosage prescribing.*
+![HealthMitra Medicine Information Page](docs/screenshots/medicine-information.png)
+*Safety-first medicine reference guide with precautions, warnings, consultation guidance, and basic interaction checks (no unsafe dosage prescribing).*
 
 ### ASHA Worker Dashboard
 
-![ASHA Worker Dashboard](docs/screenshots/13-asha-dashboard.png)
-*Tenant-isolated frontline portal (`asha_id` scoped) showing village resident registry, urgent/maternal alerts, home-visit vitals logging, NHM referral slip generator, and CSV export.*
+![HealthMitra ASHA Worker Dashboard](docs/screenshots/asha-dashboard.png)
+*Tenant-isolated frontline portal (`asha_id` scoped) showing village resident registry, urgent/maternal alerts, home-visit vitals logging, NHM referral slips, and CSV export.*
 
-### Multilingual Support
-
-![Gujarati Interface](docs/screenshots/14-gujarati-interface.png)
-*Live Gujarati (`ગુજરાતી`) localization demonstrating translated navigation, headings, filters, and scheme cards (full backend and frontend parity across English, Hindi, Gujarati, Tamil, and Marathi).*
+<!-- HEALTHMITRA_SCREENSHOTS_END -->
 
 ---
 

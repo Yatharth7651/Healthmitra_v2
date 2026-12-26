@@ -1,0 +1,14 @@
+{
+  "name": "healthmitra-workspace",
+  "version": "3.0.0",
+  "private": true,
+  "description": "Automation scripts and Playwright E2E screenshot pipeline for HealthMitra",
+  "scripts": {
+    "screenshots": "powershell -ExecutionPolicy Bypass -File scripts/capture_healthmitra.ps1",
+    "screenshots:playwright": "playwright test tests/e2e/capture_screenshots.spec.js",
+    "screenshots:readme": "node scripts/update_readme_screenshots.mjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.51.1"
+  }
+}

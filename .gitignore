@@ -40,3 +40,8 @@ Thumbs.db
 # Gemini / Antigravity
 .gemini/
 scratch/
+
+# Playwright artifacts
+test-results/
+playwright-report/
+docs/screenshots/.logs/

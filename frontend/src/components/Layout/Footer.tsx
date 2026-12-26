@@ -13,7 +13,7 @@ export default function Footer() {
         <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-2">
             <span className="font-extrabold text-slate-900 text-sm">
-              {t('brand.name')} <span className="text-emerald-600">3.0</span>
+              {t('brand.name')} <span className="text-emerald-600">2.0</span>
             </span>
             <span className="text-slate-400">|</span>
             <span>{t('brand.tagline')}</span>
@@ -38,7 +38,7 @@ export default function Footer() {
         </div>
 
         <div className="pt-4 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-slate-400">
-          <p>© 2026 HealthMitra 3.0. Multilingual Healthcare Assistance Platform.</p>
+          <p>© 2026 HealthMitra 2.0. Multilingual Healthcare Assistance Platform.</p>
           <p className="max-w-xl text-center sm:text-right">
             ⚠️ {t('schemes.disclaimer.title')}: For guidance only. Confirm with official government portals (NHA / MoHFW).
           </p>

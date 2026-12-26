@@ -67,7 +67,7 @@ export default function Navbar() {
                   <div className="text-xl font-extrabold text-slate-900 tracking-tight flex items-center gap-1">
                     {t('brand.name')}
                     <span className="text-[10px] bg-emerald-100 text-emerald-800 font-bold px-1.5 py-0.5 rounded-md border border-emerald-200">
-                      3.0
+                      2.0
                     </span>
                   </div>
                   <span className="text-[10px] text-slate-500 font-medium -mt-1 hidden 2xl:block">{t('brand.tagline')}</span>

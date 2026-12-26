@@ -110,7 +110,7 @@ export default function Login() {
             <div className="text-2xl font-black text-slate-900 tracking-tight flex items-center gap-1.5">
               HealthMitra
               <span className="text-[10px] bg-emerald-100 text-emerald-800 font-extrabold px-1.5 py-0.5 rounded-md border border-emerald-300">
-                3.0
+                2.0
               </span>
             </div>
             <span className="text-[11px] text-slate-500 font-medium block">Rural Healthcare AI & Benefits</span>

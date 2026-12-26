@@ -1,0 +1,42 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+venv/
+.venv/
+.pytest_cache/
+
+# Environment files — NEVER commit real secrets
+.env
+.env.local
+.env.production
+.env.staging
+backend/.env
+backend/.env.production
+backend/.env.local
+frontend/.env
+frontend/.env.local
+frontend/.env.production
+frontend/.env.production.local
+
+# Node
+node_modules/
+build/
+
+# Docker
+*.log
+
+# SSL certificates (production)
+ssl/
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Gemini / Antigravity
+.gemini/
+scratch/

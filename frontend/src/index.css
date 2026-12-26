@@ -1,0 +1,110 @@
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  * {
+    box-sizing: border-box;
+  }
+
+  body {
+    margin: 0;
+    padding: 0;
+    font-family: 'Plus Jakarta Sans', 'Noto Sans Gujarati', 'Noto Sans Devanagari', 'Noto Sans Bengali', 'Noto Sans Tamil', 'Noto Sans Telugu', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background-color: #f8fafc;
+    color: #0f172a;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  [lang="gu"] {
+    font-family: 'Noto Sans Gujarati', 'Plus Jakarta Sans', sans-serif;
+  }
+  [lang="hi"], [lang="mr"] {
+    font-family: 'Noto Sans Devanagari', 'Plus Jakarta Sans', sans-serif;
+  }
+  [lang="bn"] {
+    font-family: 'Noto Sans Bengali', 'Plus Jakarta Sans', sans-serif;
+  }
+  [lang="ta"] {
+    font-family: 'Noto Sans Tamil', 'Plus Jakarta Sans', sans-serif;
+  }
+  [lang="te"] {
+    font-family: 'Noto Sans Telugu', 'Plus Jakarta Sans', sans-serif;
+  }
+
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  button {
+    font-family: inherit;
+  }
+}
+
+/* Custom Emerald & Cyan Design System Tokens matching HealthMitra brand */
+.gradient-emerald {
+  background: linear-gradient(135deg, #059669 0%, #047857 100%);
+}
+
+.gradient-teal {
+  background: linear-gradient(135deg, #059669 0%, #0891b2 100%);
+}
+
+.gradient-hero {
+  background: linear-gradient(135deg, #064e3b 0%, #0f172a 50%, #0c4a6e 100%);
+}
+
+.badge-emergency {
+  background: #fee2e2;
+  color: #991b1b;
+  border: 1px solid #fecaca;
+}
+
+.badge-urgent {
+  background: #fef3c7;
+  color: #92400e;
+  border: 1px solid #fde68a;
+}
+
+.badge-routine {
+  background: #dbeafe;
+  color: #1e40af;
+  border: 1px solid #bfdbfe;
+}
+
+.badge-selfcare {
+  background: #dcfce7;
+  color: #166534;
+  border: 1px solid #bbf7d0;
+}
+
+/* Leaflet Container Defaults */
+.leaflet-container {
+  height: 480px;
+  width: 100%;
+  border-radius: 20px;
+  z-index: 10;
+}
+
+/* Scrollbar Polish */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #f1f5f9;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
